@@ -1,0 +1,11 @@
+.venv/
+.venv312/
+__pycache__/
+.ruff_cache/
+*.db
+.env
+backend/.secret_key
+dataset/*.csv
+frontend_backup/
+backend/*_backup.py
+.vscode/

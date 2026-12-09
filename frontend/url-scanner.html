@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Scanner | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .scan-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        .scan-input {
+            flex: 1;
+            min-width: 220px;
+            padding: 13px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+        .scan-input:focus { outline: 2px solid var(--blue); }
+
+        #resultCard { margin-top: 18px; display: none; }
+        .score-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        .score-number { font-size: 46px; font-weight: 800; }
+        .level-badge {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            border: 1px solid currentColor;
+        }
+        .level-Low { color: var(--success); }
+        .level-Medium { color: #f5b942; }
+        .level-High { color: var(--danger); }
+
+        .meter {
+            height: 10px;
+            border-radius: 6px;
+            background: var(--border);
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        .meter-fill { height: 100%; width: 0; border-radius: 6px; transition: width .5s; }
+        .fill-Low { background: var(--success); }
+        .fill-Medium { background: #f5b942; }
+        .fill-High { background: var(--danger); }
+
+        .signs { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+        .error-text { color: var(--danger); margin-top: 12px; font-size: 14px; }
+        .small-note { font-size: 12px; margin-top: 16px; }
+    </style>
+</head>
+
+<body data-page="url-scanner" data-title="URL Phishing Scanner">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">
+                Paste a web address to check it for phishing signs. The URL is
+                analysed as text only. It is never opened or visited.
+            </p>
+
+            <section class="card">
+                <h2>🔗 Check a URL</h2>
+                <div class="scan-row">
+                    <input type="text" id="urlInput" class="scan-input"
+                           placeholder="https://example.com/login" maxlength="2000"
+                           autocomplete="off">
+                    <button class="btn" id="scanBtn">Analyze URL</button>
+                </div>
+                <div class="error-text" id="errorText"></div>
+            </section>
+
+            <section class="card" id="resultCard">
+                <h2>Result</h2>
+                <div class="score-row">
+                    <div class="score-number" id="scoreNumber">0</div>
+                    <div class="level-badge" id="levelBadge">Low</div>
+                    <p>Phishing risk score (0 to 100)</p>
+                </div>
+
+                <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+
+                <h2 style="font-size:16px;">Why this score?</h2>
+                <ul class="signs" id="signsList"></ul>
+
+                <p class="small-note" id="modelNote"></p>
+                <p class="small-note" id="disclaimer"></p>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const urlInput = document.getElementById("urlInput");
+const scanBtn = document.getElementById("scanBtn");
+const errorText = document.getElementById("errorText");
+const resultCard = document.getElementById("resultCard");
+
+async function scanUrl() {
+    errorText.textContent = "";
+    const url = urlInput.value.trim();
+
+    if (!url) {
+        errorText.textContent = "Please enter a URL.";
+        return;
+    }
+
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Analyzing...";
+
+    try {
+        const response = await fetch("/api/scan-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: url })
+        });
+
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+
+        const result = await response.json().catch(function () { return {}; });
+
+        if (!response.ok) {
+            errorText.textContent = result.message || "Something went wrong.";
+            resultCard.style.display = "none";
+            return;
+        }
+
+        showResult(result);
+
+    } catch (error) {
+        errorText.textContent = "Unable to connect to the server.";
+    } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Analyze URL";
+    }
+}
+
+function showResult(result) {
+    const level = ["Low", "Medium", "High"].includes(result.risk_level)
+        ? result.risk_level : "Low";
+
+    document.getElementById("scoreNumber").textContent = result.risk_score;
+
+    const badge = document.getElementById("levelBadge");
+    badge.textContent = level + " risk";
+    badge.className = "level-badge level-" + level;
+
+    const fill = document.getElementById("meterFill");
+    fill.className = "meter-fill fill-" + level;
+    fill.style.width = result.risk_score + "%";
+
+    const list = document.getElementById("signsList");
+    list.textContent = "";
+    result.warning_signs.forEach(function (sign) {
+        const item = document.createElement("li");
+        item.textContent = sign;
+        list.appendChild(item);
+    });
+
+    const modelNote = document.getElementById("modelNote");
+    if (result.model_accuracy) {
+        modelNote.textContent =
+            "The risk score comes from a machine learning model (Random Forest) " +
+            "that scored " + Math.round(result.model_accuracy * 100) +
+            "% accuracy on test data. The warning signs above are simple rules " +
+            "that help explain the result.";
+    }
+    document.getElementById("disclaimer").textContent = result.note;
+
+    resultCard.style.display = "block";
+}
+
+scanBtn.addEventListener("click", scanUrl);
+urlInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") scanUrl();
+});
+</script>
+</body>
+</html>

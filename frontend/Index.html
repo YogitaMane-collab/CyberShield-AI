@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PhishGuard AI - AI-powered phishing and cybersecurity threat detection platform.">
+    <title>PhishGuard AI | Smart Cybersecurity</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 7%;
+            border-bottom: 1px solid var(--border);
+            background: rgba(12,20,36,.96);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+
+        .navbar .logo { margin: 0; }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .nav-links a:hover { color: var(--cyan); }
+
+        .hero {
+            padding: 100px 7% 85px;
+            text-align: center;
+            background:
+                radial-gradient(ellipse at 50% 10%, rgba(40,120,255,.20), transparent 60%),
+                var(--bg);
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border: 1px solid rgba(0,212,255,.3);
+            border-radius: 30px;
+            color: var(--cyan);
+            background: rgba(0,212,255,.07);
+            font-size: 12px;
+            margin-bottom: 25px;
+        }
+
+        .hero h1 {
+            font-size: clamp(36px, 6vw, 66px);
+            line-height: 1.15;
+            font-weight: 800;
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .hero h1 span { color: var(--cyan); }
+
+        .hero p {
+            color: var(--muted);
+            max-width: 650px;
+            margin: 22px auto 30px;
+            font-size: 16px;
+        }
+
+        .hero-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .hero-info {
+            margin: 55px auto 0;
+            max-width: 750px;
+            background: rgba(17,29,48,.85);
+            border: 1px solid var(--border);
+            padding: 25px;
+            border-radius: 14px;
+            text-align: left;
+        }
+
+        .hero-info small {
+            color: var(--muted);
+        }
+
+        .hero-info strong {
+            display: block;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            padding: 75px 7%;
+        }
+
+        .section-heading {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-heading h2 {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .section-heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 27px;
+            border-radius: 13px;
+            transition: .3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .feature-icon {
+            font-size: 30px;
+            margin-bottom: 18px;
+        }
+
+        .feature-card h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .cta {
+            margin: 20px 7% 75px;
+            padding: 55px 25px;
+            text-align: center;
+            background: linear-gradient(120deg, #10264b, #102d46);
+            border: 1px solid #244d79;
+            border-radius: 18px;
+        }
+
+        .cta h2 {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .cta p {
+            color: var(--muted);
+            margin-bottom: 25px;
+        }
+
+        .site-footer {
+            border-top: 1px solid var(--border);
+            padding: 25px 7%;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media(max-width: 800px) {
+            .features-grid { grid-template-columns: repeat(2,1fr); }
+            .nav-links { gap: 13px; }
+        }
+
+        @media(max-width: 550px) {
+            .navbar { padding: 18px 5%; }
+            .nav-links a:not(.btn) { display: none; }
+            .hero { padding: 75px 5%; }
+            .section { padding: 55px 5%; }
+            .features-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 39px; }
+            .cta { margin: 15px 5% 50px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+        <div class="logo">🛡️ PhishGuard <span>AI</span></div>
+
+        <nav class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+            <a href="login.html" class="btn">Login</a>
+        </nav>
+    </header>
+
+    <!-- HERO SECTION -->
+    <main>
+        <section class="hero" id="home">
+
+            <div class="hero-badge">
+                ✦ AI-POWERED CYBERSECURITY PLATFORM
+            </div>
+
+            <h1>
+                Stay One Step Ahead of
+                <span>Cyber Threats</span>
+            </h1>
+
+            <p>
+                Protect your digital world with intelligent phishing
+                detection. Analyze suspicious URLs and emails using
+                AI-powered security technology.
+            </p>
+
+            <div class="hero-actions">
+                <a href="login.html" class="btn">
+                    Get Started →
+                </a>
+
+                <a href="#features" class="btn btn-outline">
+                    Explore Features
+                </a>
+            </div>
+
+            <div class="hero-info">
+                <small>YOUR DIGITAL SECURITY STARTS HERE</small>
+                <strong>
+                    🛡️ Smart Detection · Real-Time Analysis ·
+                    Intelligent Protection
+                </strong>
+            </div>
+
+        </section>
+
+        <!-- FEATURES -->
+        <section class="section" id="features">
+
+            <div class="section-heading">
+                <h2>Intelligent Security Features</h2>
+                <p>
+                    Advanced tools designed to identify and understand
+                    online threats.
+                </p>
+            </div>
+
+            <div class="features-grid">
+
+                <div class="feature-card">
+                    <div class="feature-icon">🔗</div>
+                    <h3>Phishing URL Detection</h3>
+                    <p>
+                        Analyze website URLs and identify suspicious
+                        patterns associated with phishing attempts.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📧</div>
+                    <h3>Email Threat Detection</h3>
+                    <p>
+                        Examine email content for suspicious links,
+                        misleading messages and phishing indicators.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI-Powered Analysis</h3>
+                    <p>
+                        Use machine learning to analyze security
+                        indicators and classify potential threats.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Security Dashboard</h3>
+                    <p>
+                        View scan statistics, security reports and
+                        detection activity in one place.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📁</div>
+                    <h3>Scan History</h3>
+                    <p>
+                        Access previous scans and review their
+                        recorded analysis results.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🔔</div>
+                    <h3>Threat Alerts</h3>
+                    <p>
+                        Receive clear warnings when suspicious
+                        indicators are detected.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="section" id="about">
+            <div class="section-heading">
+                <h2>Why PhishGuard AI?</h2>
+                <p>
+                    A smarter approach to understanding digital threats.
+                </p>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <h3>⚡ Fast Analysis</h3>
+                    <p>Designed for quick security checks and understandable results.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>🔐 User-Focused</h3>
+                    <p>Simple tools that make cybersecurity easier to understand.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>🧠 Machine Learning</h3>
+                    <p>Built to integrate machine learning-based phishing classification.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CALL TO ACTION -->
+        <section class="cta">
+            <h2>Ready to Strengthen Your Security?</h2>
+
+            <p>
+                Start exploring intelligent phishing detection
+                with PhishGuard AI.
+            </p>
+
+            <a href="login.html" class="btn">
+                Launch PhishGuard AI →
+            </a>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+        <p>© 2026 PhishGuard AI. All Rights Reserved.</p>
+        <p>AI-Powered Phishing Detection & Cybersecurity Platform</p>
+    </footer>
+
+</body>
+</html>

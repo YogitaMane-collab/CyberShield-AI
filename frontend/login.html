@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In | PhishGuard AI</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+    background: #d8f0ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px;
+    color: white;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 1100px;
+    min-height: 650px;
+    display: grid;
+    grid-template-columns: 46% 54%;
+    background: #071329;
+    border-radius: 17px;
+    overflow: hidden;
+    border: 1px solid #40577a;
+    box-shadow: 0 20px 60px rgba(0,20,60,.25);
+}
+
+/* LEFT LOGIN PANEL */
+
+.form-panel {
+    padding: 55px 45px;
+    background:
+        radial-gradient(circle at 35% 25%, rgba(0,220,220,.30), transparent 35%),
+        radial-gradient(circle at 80% 90%, rgba(0,55,255,.32), transparent 40%),
+        linear-gradient(145deg,#071426,#080b21);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: 800;
+    margin-bottom: 35px;
+    letter-spacing: -.5px;
+}
+
+.logo span {
+    color: #00dfff;
+}
+
+.form-panel h1 {
+    font-size: 29px;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.subtitle {
+    color: #b6c4d9;
+    font-size: 12px;
+    margin-bottom: 32px;
+    line-height: 1.6;
+}
+
+.subtitle a {
+    color: #fff;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.input-group {
+    margin-bottom: 19px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 9px;
+    color: #dce6f5;
+}
+
+.input-wrap {
+    position: relative;
+}
+
+.input-group input {
+    width: 100%;
+    height: 43px;
+    padding: 0 14px;
+    background: #f8fbff;
+    color: #17243b;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    outline: none;
+    font-size: 12px;
+}
+
+.input-group input:focus {
+    border-color: #168aff;
+    box-shadow: 0 0 0 3px rgba(22,138,255,.2);
+}
+
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: #526079;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.primary-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #123eff;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: .3s;
+}
+
+.primary-btn:hover {
+    background: #2460ff;
+    box-shadow: 0 5px 20px rgba(20,75,255,.35);
+}
+
+.form-message {
+    min-height: 20px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #70e9c0;
+}
+
+/* DIVIDER */
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
+    color: #c3cddd;
+    font-size: 11px;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #50617b;
+}
+
+/* SOCIAL BUTTONS */
+
+.social-btn {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #8ba2c4;
+    border-radius: 30px;
+    background: transparent;
+    color: white;
+    font-size: 12px;
+    margin-bottom: 13px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.social-btn:hover {
+    background: rgba(255,255,255,.09);
+}
+
+.social-icon {
+    margin-right: 10px;
+    font-weight: 800;
+}
+
+.google { color: #4285f4; }
+.facebook { color: #57a9ff; }
+
+/* RIGHT ILLUSTRATION PANEL */
+
+.art-panel {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(ellipse at 50% 40%, #064caa 0%, #05234c 35%, #061329 75%, #071020 100%);
+}
+
+.art-panel::before,
+.art-panel::after {
+    content: "";
+    position: absolute;
+    width: 430px;
+    height: 430px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,190,255,.15);
+}
+
+.art-panel::after {
+    width: 560px;
+    height: 560px;
+    border-color: rgba(0,190,255,.08);
+}
+
+.art-glow {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    background: #006dff;
+    filter: blur(100px);
+    opacity: .35;
+}
+
+.shield-art {
+    position: relative;
+    z-index: 2;
+    width: 78%;
+    max-width: 400px;
+    filter: drop-shadow(0 0 25px #00bfff);
+    animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+.art-label {
+    position: absolute;
+    bottom: 35px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #83c9ff;
+    font-size: 11px;
+    letter-spacing: 2px;
+    z-index: 3;
+}
+
+/* FORM SWITCHING */
+
+.auth-form {
+    display: none;
+}
+
+.auth-form.active {
+    display: block;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 750px) {
+    body {
+        padding: 20px;
+    }
+
+    .login-card {
+        max-width: 480px;
+        grid-template-columns: 1fr;
+    }
+
+    .art-panel {
+        min-height: 230px;
+        grid-row: 1;
+    }
+
+    .shield-art {
+        width: 160px;
+        height: 160px;
+    }
+
+    .art-label {
+        bottom: 10px;
+        font-size: 9px;
+    }
+
+    .form-panel {
+        padding: 35px 27px;
+    }
+
+    .logo {
+        margin-bottom: 25px;
+    }
+}
+
+@media(max-width: 400px) {
+    body { padding: 10px; }
+    .form-panel { padding: 28px 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+    <!-- LEFT SIDE -->
+    <section class="form-panel">
+
+        <div class="logo">🛡️ PhishGuard <span>AI</span></div>
+
+        <!-- LOGIN -->
+        <form id="loginForm" class="auth-form active">
+
+            <h1>Sign in</h1>
+
+            <p class="subtitle">
+                Don't have an account?
+                <a onclick="switchForm('register')">Create now</a>
+            </p>
+
+            <div class="input-group">
+                <label for="loginEmail">Email</label>
+                <input
+                    type="email"
+                    id="loginEmail"
+                    placeholder="example@gmail.com"
+                    autocomplete="email"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="loginPassword">Password</label>
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required>
+                    <button class="password-toggle"
+                        type="button"
+                        onclick="togglePassword('loginPassword',this)">
+                        ◉
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="primary-btn">
+                Sign in
+            </button>
+
+            <div id="loginMessage" class="form-message"></div>
+
+            <div class="divider">or</div>
+
+            <button type="button" class="social-btn"
+                onclick="socialNotice()">
+                <span class="social-icon google">G</span>
+                Continue with Google
+            </button>
+
+            <button type="button" class="social-btn"
+                onclick="socialNotice()">
+                <span class="social-icon facebook">f</span>
+                Continue with Facebook
+            </button>
+
+        </form>
+
+        <!-- REGISTRATION -->
+        <form id="registerForm" class="auth-form">
+
+            <h1>Create account</h1>
+
+            <p class="subtitle">
+                Already have an account?
+                <a onclick="switchForm('login')">Sign in</a>
+            </p>
+
+            <div class="input-group">
+                <label for="fullName">Full Name</label>
+                <input
+                    type="text"
+                    id="fullName"
+                    placeholder="Enter your full name"
+                    autocomplete="name"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="registerEmail">Email</label>
+                <input
+                    type="email"
+                    id="registerEmail"
+                    placeholder="example@gmail.com"
+                    autocomplete="email"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="registerPassword">Password</label>
+                <input
+                    type="password"
+                    id="registerPassword"
+                    placeholder="Minimum 8 characters"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input
+                    type="password"
+                    id="confirmPassword"
+                    placeholder="Re-enter password"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required>
+            </div>
+
+            <button type="submit" class="primary-btn">
+                Create Account
+            </button>
+
+            <div id="registerMessage" class="form-message"></div>
+
+        </form>
+
+    </section>
+
+    <!-- RIGHT SIDE -->
+    <section class="art-panel">
+
+        <div class="art-glow"></div>
+
+        <svg class="shield-art"
+             viewBox="0 0 400 440"
+             xmlns="http://www.w3.org/2000/svg">
+
+            <defs>
+                <linearGradient id="shieldGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#00eaff"/>
+                    <stop offset="50%" stop-color="#087cff"/>
+                    <stop offset="100%" stop-color="#0033a8"/>
+                </linearGradient>
+
+                <filter id="glow">
+                    <feGaussianBlur stdDeviation="9" result="blur"/>
+                    <feMerge>
+                        <feMergeNode in="blur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+            </defs>
+
+            <!-- CIRCUIT LINES -->
+            <g stroke="#00dfff" stroke-width="2"
+               fill="none" opacity=".55">
+                <path d="M200 45 V100 H130 V145"/>
+                <path d="M200 45 V100 H270 V145"/>
+                <path d="M60 160 H110 V195"/>
+                <path d="M340 160 H290 V195"/>
+                <path d="M80 285 H130 V320"/>
+                <path d="M320 285 H270 V320"/>
+                <path d="M200 345 V390"/>
+                <path d="M105 220 H130"/>
+                <path d="M295 220 H270"/>
+                <path d="M150 120 V85 H110"/>
+                <path d="M250 120 V85 H290"/>
+            </g>
+
+            <!-- CIRCUIT DOTS -->
+            <g fill="#00eaff">
+                <circle cx="110" cy="85" r="5"/>
+                <circle cx="290" cy="85" r="5"/>
+                <circle cx="60" cy="160" r="5"/>
+                <circle cx="340" cy="160" r="5"/>
+                <circle cx="80" cy="285" r="5"/>
+                <circle cx="320" cy="285" r="5"/>
+                <circle cx="200" cy="390" r="5"/>
+            </g>
+
+            <!-- SHIELD -->
+            <path d="M200 65
+                     L310 105
+                     L300 250
+                     Q280 330 200 375
+                     Q120 330 100 250
+                     L90 105 Z"
+                  fill="url(#shieldGradient)"
+                  stroke="#00eaff"
+                  stroke-width="5"
+                  filter="url(#glow)"/>
+
+            <path d="M200 88
+                     L285 120
+                     L278 242
+                     Q260 303 200 340
+                     Q140 303 122 242
+                     L115 120 Z"
+                  fill="#071c47"
+                  stroke="#45efff"
+                  stroke-width="3"/>
+
+            <!-- CIRCUIT DETAIL -->
+            <g stroke="#00dfff" stroke-width="2" fill="none" opacity=".7">
+                <path d="M145 145 H175 V175"/>
+                <path d="M255 145 H225 V175"/>
+                <path d="M145 260 H175 V290"/>
+                <path d="M255 260 H225 V290"/>
+            </g>
+
+            <!-- KEYHOLE -->
+            <circle cx="200" cy="195" r="30" fill="#020d23"/>
+            <path d="M184 207 H216 L210 260 H190 Z"
+                  fill="#020d23"/>
+
+            <!-- KEYHOLE HIGHLIGHT -->
+            <circle cx="200" cy="195" r="36"
+                    fill="none"
+                    stroke="#00eaff"
+                    stroke-width="2"
+                    opacity=".7"/>
+
+        </svg>
+
+        <div class="art-label">
+            INTELLIGENT PROTECTION · DIGITAL SECURITY
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+
+const loginForm = document.getElementById("loginForm");
+function switchForm(form) {
+    const showRegister = form === "register";
+
+    loginForm.style.display = showRegister ? "none" : "block";
+    registerForm.style.display = showRegister ? "block" : "none";
+}
+const registerForm = document.getElementById("registerForm");
+
+loginForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const email = loginForm.querySelector('input[type="email"]').value.trim();
+    const password = loginForm.querySelector('input[type="password"]').value;
+
+    try {
+        const response = await fetch("/api/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email, password })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message);
+            return;
+        }
+
+        alert("Welcome! Login successful.");
+        window.location.href = "/dashboard.html";
+
+    } catch (error) {
+        alert("Unable to connect to the server. Please try again.");
+    }
+});
+
+
+registerForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const name = registerForm.querySelector('input[type="text"]').value.trim();
+    const email = registerForm.querySelector('input[type="email"]').value.trim();
+
+    const passwordFields = registerForm.querySelectorAll('input[type="password"]');
+    const password = passwordFields[0].value;
+    const confirmPassword = passwordFields[1].value;
+
+    if (password !== confirmPassword) {
+        alert("Passwords do not match.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                full_name: name,
+                email: email,
+                password: password
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message);
+            return;
+        }
+
+        alert("Account created successfully! Please sign in.");
+        
+        if (typeof switchForm === "function") {
+            switchForm("login");
+        }
+
+    } catch (error) {
+        alert("Unable to connect to the server. Please try again.");
+    }
+});
+
+</script>
+
+</body>
+</html>
