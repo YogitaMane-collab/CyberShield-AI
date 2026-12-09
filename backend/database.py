@@ -1,4 +1,3 @@
-
 import sqlite3
 from pathlib import Path
 
@@ -96,6 +95,57 @@ def save_scan(user_id, scan_type, content, risk_score, risk_level, details):
             (user_id, scan_type, content, risk_score, risk_level, details)
         )
         connection.commit()
+
+    finally:
+        connection.close()
+
+
+def get_scans(user_id, limit=200):
+    """Return the newest scans of one user (never other users' scans)."""
+    connection = get_connection()
+
+    try:
+        rows = connection.execute(
+            "SELECT id, scan_type, content, risk_score, risk_level, created_at "
+            "FROM scans WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+            (user_id, limit)
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def delete_scan(user_id, scan_id):
+    """Delete one scan, only if it belongs to this user."""
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            "DELETE FROM scans WHERE id = ? AND user_id = ?",
+            (scan_id, user_id)
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+
+    finally:
+        connection.close()
+
+
+def get_stats(user_id):
+    """Count this user's scans by risk level."""
+    connection = get_connection()
+
+    try:
+        row = connection.execute(
+            "SELECT COUNT(*) AS total, "
+            "COALESCE(SUM(risk_level = 'Low'), 0) AS low, "
+            "COALESCE(SUM(risk_level = 'Medium'), 0) AS medium, "
+            "COALESCE(SUM(risk_level = 'High'), 0) AS high "
+            "FROM scans WHERE user_id = ?",
+            (user_id,)
+        ).fetchone()
+        return dict(row)
 
     finally:
         connection.close()

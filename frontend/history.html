@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan History | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .toolbar select {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+        }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; }
+        td.content { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lvl-Low { color: var(--success); font-weight: 700; }
+        .lvl-Medium { color: #f5b942; font-weight: 700; }
+        .lvl-High { color: var(--danger); font-weight: 700; }
+        .empty { color: var(--muted); padding: 20px 0; }
+    </style>
+</head>
+
+<body data-page="history" data-title="Scan History">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">Every scan you run is saved here. Only you can see your history.</p>
+
+            <section class="card">
+                <div class="toolbar">
+                    <label for="levelFilter">Show:</label>
+                    <select id="levelFilter">
+                        <option value="all">All risk levels</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <span id="countText" style="color: var(--muted); font-size: 14px;"></span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Scanned content</th>
+                                <th>Score</th>
+                                <th>Level</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody"></tbody>
+                    </table>
+                </div>
+                <p class="empty" id="emptyText" style="display:none;">No scans found.</p>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+let allScans = [];
+
+function formatDate(text) {
+    // The database stores UTC time. The browser shows it in local time.
+    const date = new Date(text.replace(" ", "T") + "Z");
+    return isNaN(date) ? text : date.toLocaleString();
+}
+
+function makeCell(text, className) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    if (className) cell.className = className;
+    return cell;
+}
+
+function render() {
+    const filter = document.getElementById("levelFilter").value;
+    const body = document.getElementById("historyBody");
+    body.textContent = "";
+
+    const shown = allScans.filter(function (scan) {
+        return filter === "all" || scan.risk_level === filter;
+    });
+
+    shown.forEach(function (scan) {
+        const row = document.createElement("tr");
+        const level = ["Low", "Medium", "High"].includes(scan.risk_level) ? scan.risk_level : "Low";
+
+        row.appendChild(makeCell(scan.scan_type.toUpperCase()));
+
+        const contentCell = makeCell(scan.content, "content");
+        contentCell.title = scan.content;
+        row.appendChild(contentCell);
+
+        row.appendChild(makeCell(scan.risk_score));
+        row.appendChild(makeCell(level, "lvl-" + level));
+        row.appendChild(makeCell(formatDate(scan.created_at)));
+
+        const actionCell = document.createElement("td");
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "btn btn-ghost";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", function () { removeScan(scan.id); });
+        actionCell.appendChild(deleteBtn);
+        row.appendChild(actionCell);
+
+        body.appendChild(row);
+    });
+
+    document.getElementById("emptyText").style.display = shown.length ? "none" : "block";
+    document.getElementById("countText").textContent = shown.length + " of " + allScans.length + " scans";
+}
+
+async function loadHistory() {
+    try {
+        const response = await fetch("/api/history");
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+        const data = await response.json();
+        allScans = data.scans || [];
+        render();
+    } catch (error) {
+        document.getElementById("emptyText").textContent = "Could not load history.";
+        document.getElementById("emptyText").style.display = "block";
+    }
+}
+
+async function removeScan(id) {
+    if (!window.confirm("Delete this scan from your history?")) return;
+
+    const response = await fetch("/api/history/" + id, { method: "DELETE" });
+    if (response.ok) {
+        allScans = allScans.filter(function (scan) { return scan.id !== id; });
+        render();
+    }
+}
+
+document.getElementById("levelFilter").addEventListener("change", render);
+loadHistory();
+</script>
+</body>
+</html>

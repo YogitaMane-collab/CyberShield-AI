@@ -6,7 +6,7 @@ const PAGES = [
     { id: "dashboard",     label: "Dashboard",          href: "/dashboard.html",     icon: "▦",  ready: true  },
     { id: "url-scanner",   label: "URL Scanner",        href: "/url-scanner.html",   icon: "🔗", ready: true  },
     { id: "email-scanner", label: "Email Scanner",      href: "/email-scanner.html", icon: "✉️", ready: false },
-    { id: "history",       label: "Scan History",       href: "/history.html",       icon: "🕘", ready: false },
+    { id: "history",       label: "Scan History",       href: "/history.html",       icon: "🕘", ready: true  },
     { id: "analytics",     label: "Security Analytics", href: "/analytics.html",     icon: "📊", ready: false },
     { id: "threats",       label: "Threat Alerts",      href: "/threats.html",       icon: "⚠️", ready: false },
     { id: "knowledge",     label: "Knowledge Center",   href: "/knowledge.html",     icon: "📚", ready: false },

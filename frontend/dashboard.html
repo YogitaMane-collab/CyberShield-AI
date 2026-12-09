@@ -32,21 +32,22 @@
                 appear here once the scan history feature is connected.
             </p>
 
-            <section class="stats">
+            
+                        <section class="stats">
                 <div class="card">
                     <p>Total Scans</p>
-                    <div class="stat-number">—</div>
-                    <p class="stat-note">Connected in a later stage</p>
+                    <div class="stat-number" id="statTotal">0</div>
+                    <p class="stat-note">All your saved scans</p>
                 </div>
                 <div class="card">
-                    <p>Safe Results</p>
-                    <div class="stat-number">—</div>
-                    <p class="stat-note">Connected in a later stage</p>
+                    <p>Low Risk Results</p>
+                    <div class="stat-number" id="statLow">0</div>
+                    <p class="stat-note">Scored below 35</p>
                 </div>
                 <div class="card">
-                    <p>Threats Detected</p>
-                    <div class="stat-number">—</div>
-                    <p class="stat-note">Connected in a later stage</p>
+                    <p>High Risk Detected</p>
+                    <div class="stat-number" id="statHigh">0</div>
+                    <p class="stat-note">Scored 65 or more</p>
                 </div>
             </section>
 
@@ -70,5 +71,20 @@
 </div>
 
 <script src="/js/app.js"></script>
+<script>
+async function loadStats() {
+    try {
+        const response = await fetch("/api/stats");
+        if (!response.ok) return;
+        const stats = await response.json();
+        document.getElementById("statTotal").textContent = stats.total;
+        document.getElementById("statLow").textContent = stats.low;
+        document.getElementById("statHigh").textContent = stats.high;
+    } catch (error) {
+        // Keep the zeros if the server cannot be reached
+    }
+}
+loadStats();
+</script>
 </body>
 </html>

@@ -5,7 +5,15 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from database import initialize_database, register_user, save_scan, verify_user
+from database import (
+    delete_scan,
+    get_scans,
+    get_stats,
+    initialize_database,
+    register_user,
+    save_scan,
+    verify_user,
+)
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
 from scanner import scan_url
 
@@ -179,6 +187,7 @@ def logout():
     session.clear()
     return jsonify({"message": "Logged out successfully."})
 
+
 # Scan a URL (the user must be logged in)
 @app.route("/api/scan-url", methods=["POST"])
 def scan_url_api():
@@ -200,6 +209,36 @@ def scan_url_api():
         result["risk_score"], result["risk_level"], json.dumps(result)
     )
     return jsonify(result)
+
+
+# List the logged-in user's scan history
+@app.route("/api/history")
+def history_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    return jsonify({"scans": get_scans(session["user_id"])})
+
+
+# Delete one scan
+@app.route("/api/history/<int:scan_id>", methods=["DELETE"])
+def delete_history_api(scan_id):
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    if not delete_scan(session["user_id"], scan_id):
+        return jsonify({"message": "Scan not found."}), 404
+
+    return jsonify({"message": "Scan deleted."})
+
+
+# Numbers for the dashboard
+@app.route("/api/stats")
+def stats_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    return jsonify(get_stats(session["user_id"]))
 
 
 if __name__ == "__main__":
