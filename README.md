@@ -1,15 +1,17 @@
 # PhishGuard AI
 
-AI-powered phishing email and URL detector. A B.Sc. IT final-year project,
-built for learning about defensive cybersecurity.
+AI-powered phishing email, URL and QR code detector. A B.Sc. IT final-year
+project, built for learning about defensive cybersecurity.
 
-The app analyses submitted text only. It never opens links or attachments,
-never sends emails, and never attacks anything.
+The app analyses submitted text and images only. It never opens links or
+attachments, never sends emails, and never attacks anything.
 
 ## Features
 
 - URL phishing scanner (machine learning, Random Forest)
 - Email phishing scanner (machine learning, TF-IDF + Logistic Regression)
+- QR code scanner: decodes a QR image in the browser, then checks the link
+  inside it with the URL scanner (the link is never opened)
 - Risk score from 0 to 100 with explanations: warning signs, suspicious words,
   and a separate score for every link inside an email
 - Scan history saved per user (SQLite), with filter and delete
@@ -22,7 +24,7 @@ never sends emails, and never attacks anything.
 
 ## Technology
 
-- Frontend: HTML, CSS, JavaScript
+- Frontend: HTML, CSS, JavaScript (QR decoding with the open-source jsQR library)
 - Backend: Python 3.12, Flask
 - Database: SQLite
 - Machine learning: scikit-learn, pandas, numpy, joblib
@@ -57,10 +59,10 @@ variable.
 
 ## Training the models (optional, the trained models are included)
 
-Download the datasets from Kaggle (they are not included in this repository):
+Download the datasets from Kaggle (they are not included):
 
-- "Phishing Site URLs" (file phishing_site_urls.csv), put it in dataset/
-- "Phishing Email Dataset" (file phishing_email.csv), put it in dataset/emails/
+- "Phishing Site URLs" (phishing_site_urls.csv), put it in dataset/
+- "Phishing Email Dataset" (phishing_email.csv), put it in dataset/emails/
 
 Then run:
 
@@ -77,8 +79,8 @@ Duplicate rows were removed before splitting to avoid data leakage.
 | URL (Random Forest) | 91.0% | 78.3% | 83.3% | 80.7% |
 | Email (TF-IDF + Logistic Regression) | 98.7% | 98.6% | 99.0% | 98.8% |
 
-(The URL figures above were measured before the model was made smaller. See
-models/url_metrics.json for the current values.)
+The exact values are stored in models/url_metrics.json and
+models/email_metrics.json.
 
 ## How scoring works
 
@@ -89,6 +91,8 @@ models/url_metrics.json for the current values.)
   readable rules then check the model. They can lower a High score to Medium
   when there is no supporting evidence, or raise a Low score to Medium when
   there is a lot of evidence. The result always says when this happened.
+- QR scanner: the QR code is decoded, and the link inside goes through the
+  URL scanner. Codes that hold plain text are shown but not scored.
 - Levels: Low below 35, Medium 35 to 64, High 65 or more.
 
 ## Limitations
@@ -98,9 +102,11 @@ models/url_metrics.json for the current values.)
   lower, especially against new attack styles. The URL data is from 2020.
 - The email dataset mixes several collections and labels spam and marketing
   mail as phishing, so ordinary commercial emails can be scored too high.
+  This is why the rule checks were added.
 - Very short or casual messages are less reliable.
 - The models read text only. They do not check whether a website is online,
   who owns a domain, or what an attachment contains.
+- The QR scanner cannot tell if a fake QR sticker was placed over a real one.
 - Threat alerts come from the user's own scans. They are not a live threat feed.
 
 ## Security notes
