@@ -1,0 +1,19 @@
+{
+  "accuracy": 0.9874,
+  "precision": 0.9857,
+  "recall": 0.9903,
+  "f1": 0.988,
+  "confusion_matrix": [
+    [
+      5645,
+      90
+    ],
+    [
+      61,
+      6204
+    ]
+  ],
+  "train_rows": 48000,
+  "test_rows": 12000,
+  "dataset_file": "phishing_email.csv"
+}

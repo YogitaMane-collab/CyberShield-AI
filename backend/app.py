@@ -14,6 +14,7 @@ from database import (
     save_scan,
     verify_user,
 )
+from email_scanner import scan_email
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
 from scanner import scan_url
 
@@ -239,6 +240,32 @@ def stats_api():
         return jsonify({"message": "Please log in."}), 401
 
     return jsonify(get_stats(session["user_id"]))
+
+
+# Scan an email (the user must be logged in)
+@app.route("/api/scan-email", methods=["POST"])
+def scan_email_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    data = get_json_data()
+    text = data.get("text", "")
+    if not isinstance(text, str):
+        text = ""
+
+    try:
+        result = scan_email(text)
+    except ValueError as error:
+        return jsonify({"message": str(error)}), 400
+    except (FileNotFoundError, RuntimeError):
+        return jsonify({"message": "The email model is not ready. Train it first."}), 503
+
+    # Only a short preview of the email is stored, not the full text
+    save_scan(
+        session["user_id"], "email", result["preview"],
+        result["risk_score"], result["risk_level"], json.dumps(result)
+    )
+    return jsonify(result)
 
 
 if __name__ == "__main__":

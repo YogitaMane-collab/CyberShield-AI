@@ -9,3 +9,6 @@ dataset/*.csv
 frontend_backup/
 backend/*_backup.py
 .vscode/
+dataset/emails/
+dataset/emails/
+dataset/emails/

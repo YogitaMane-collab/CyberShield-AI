@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Scanner | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .email-box {
+            width: 100%;
+            min-height: 200px;
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        .email-box:focus { outline: 2px solid var(--blue); }
+        .button-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+
+        #resultCard { margin-top: 18px; display: none; }
+        .score-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        .score-number { font-size: 46px; font-weight: 800; }
+        .level-badge {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            border: 1px solid currentColor;
+        }
+        .level-Low { color: var(--success); }
+        .level-Medium { color: #f5b942; }
+        .level-High { color: var(--danger); }
+
+        .meter { height: 10px; border-radius: 6px; background: var(--border); margin: 16px 0; overflow: hidden; }
+        .meter-fill { height: 100%; width: 0; border-radius: 6px; transition: width .5s; }
+        .fill-Low { background: var(--success); }
+        .fill-Medium { background: #f5b942; }
+        .fill-High { background: var(--danger); }
+
+        .result-section h3 { font-size: 16px; margin: 18px 0 6px; }
+        .signs { margin: 6px 0 0 20px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+        .error-text { color: var(--danger); margin-top: 12px; font-size: 14px; }
+        .small-note { font-size: 12px; margin-top: 16px; }
+    </style>
+</head>
+
+<body data-page="email-scanner" data-title="Email Phishing Scanner">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">
+                Paste the text of an email to check it for phishing signs. The email is
+                analysed as text only. Links and attachments are never opened.
+                Only a short preview is saved in your history.
+            </p>
+
+            <section class="card">
+                <h2>✉️ Check an email</h2>
+                <textarea id="emailInput" class="email-box" maxlength="20000"
+                          placeholder="Paste the email subject and body here..."></textarea>
+                <div class="button-row">
+                    <button class="btn" id="scanBtn">Analyze Email</button>
+                    <button class="btn btn-ghost" id="clearBtn">Clear</button>
+                </div>
+                <div class="error-text" id="errorText"></div>
+            </section>
+
+            <section class="card" id="resultCard">
+                <h2>Result</h2>
+                <div class="score-row">
+                    <div class="score-number" id="scoreNumber">0</div>
+                    <div class="level-badge" id="levelBadge">Low</div>
+                    <p>Phishing risk score (0 to 100)</p>
+                </div>
+
+                <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+
+                <div class="result-section">
+                    <h3>Words that raised the score</h3>
+                    <ul class="signs" id="wordsList"></ul>
+
+                    <h3>Warning signs</h3>
+                    <ul class="signs" id="signsList"></ul>
+
+                    <h3>Links found (not opened)</h3>
+                    <ul class="signs" id="linksList"></ul>
+                </div>
+
+                <p class="small-note" id="modelNote"></p>
+                <p class="small-note" id="disclaimer"></p>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const emailInput = document.getElementById("emailInput");
+const scanBtn = document.getElementById("scanBtn");
+const errorText = document.getElementById("errorText");
+const resultCard = document.getElementById("resultCard");
+
+function fillList(id, items, emptyText) {
+    const list = document.getElementById(id);
+    list.textContent = "";
+    if (!items.length) items = [emptyText];
+    items.forEach(function (text) {
+        const item = document.createElement("li");
+        item.textContent = text;
+        list.appendChild(item);
+    });
+}
+
+async function scanEmail() {
+    errorText.textContent = "";
+    const text = emailInput.value.trim();
+
+    if (!text) {
+        errorText.textContent = "Please paste an email first.";
+        return;
+    }
+
+    scanBtn.disabled = true;
+    scanBtn.textContent = "Analyzing...";
+
+    try {
+        const response = await fetch("/api/scan-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text })
+        });
+
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+
+        const result = await response.json().catch(function () { return {}; });
+
+        if (!response.ok) {
+            errorText.textContent = result.message || "Something went wrong.";
+            resultCard.style.display = "none";
+            return;
+        }
+
+        showResult(result);
+
+    } catch (error) {
+        errorText.textContent = "Unable to connect to the server.";
+    } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Analyze Email";
+    }
+}
+
+function showResult(result) {
+    const level = ["Low", "Medium", "High"].includes(result.risk_level)
+        ? result.risk_level : "Low";
+
+    document.getElementById("scoreNumber").textContent = result.risk_score;
+
+    const badge = document.getElementById("levelBadge");
+    badge.textContent = level + " risk";
+    badge.className = "level-badge level-" + level;
+
+    const fill = document.getElementById("meterFill");
+    fill.className = "meter-fill fill-" + level;
+    fill.style.width = result.risk_score + "%";
+
+    fillList("wordsList", result.model_words || [], "No strongly suspicious words were found.");
+    fillList("signsList", result.warning_signs || [], "None.");
+
+    const links = (result.links || []).map(function (link) {
+        return link.url + "  (risk " + link.risk_score + ", " + link.risk_level + ")";
+    });
+    fillList("linksList", links, "No links found in this email.");
+
+    const modelNote = document.getElementById("modelNote");
+    if (result.model_accuracy) {
+        modelNote.textContent =
+            "The risk score comes from a machine learning model (TF-IDF with Logistic " +
+            "Regression) that scored " + Math.round(result.model_accuracy * 100) +
+            "% accuracy on test data. The warning signs are simple rules that help explain the result.";
+    }
+    document.getElementById("disclaimer").textContent = result.note;
+
+    resultCard.style.display = "block";
+}
+
+scanBtn.addEventListener("click", scanEmail);
+document.getElementById("clearBtn").addEventListener("click", function () {
+    emailInput.value = "";
+    errorText.textContent = "";
+    resultCard.style.display = "none";
+});
+</script>
+</body>
+</html>
