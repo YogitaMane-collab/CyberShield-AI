@@ -8,8 +8,11 @@ from datetime import timedelta
 from pathlib import Path
 
 from database import (
+    change_password,
+    delete_all_scans,
     delete_scan,
     get_analytics,
+    get_profile,
     get_scans,
     get_stats,
     initialize_database,
@@ -314,6 +317,56 @@ def report_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=phishguard_report.csv"},
     )
+
+
+# Account details for the Profile page
+@app.route("/api/profile")
+def profile_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    profile = get_profile(session["user_id"])
+    if not profile:
+        return jsonify({"message": "Account not found."}), 404
+
+    return jsonify(profile)
+
+
+# Change the password (the current password must be correct)
+@app.route("/api/change-password", methods=["POST"])
+def change_password_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    data = get_json_data()
+    current = data.get("current_password", "")
+    new = data.get("new_password", "")
+    if not isinstance(current, str) or not isinstance(new, str):
+        return jsonify({"message": "Invalid input."}), 400
+
+    if not current or not new:
+        return jsonify({"message": "Please fill in all fields."}), 400
+    if len(new) < 8:
+        return jsonify({"message": "New password must be at least 8 characters."}), 400
+    if len(new) > 128:
+        return jsonify({"message": "New password is too long (maximum 128 characters)."}), 400
+    if new == current:
+        return jsonify({"message": "The new password must be different."}), 400
+
+    if not change_password(session["user_id"], current, new):
+        return jsonify({"message": "The current password is incorrect."}), 400
+
+    return jsonify({"message": "Password changed successfully."})
+
+
+# Delete every scan of the logged-in user
+@app.route("/api/clear-history", methods=["POST"])
+def clear_history_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    deleted = delete_all_scans(session["user_id"])
+    return jsonify({"message": "Deleted " + str(deleted) + " scans.", "deleted": deleted})
 
 
 if __name__ == "__main__":

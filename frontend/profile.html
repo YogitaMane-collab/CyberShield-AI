@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 10px; }
+        .info-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        .info-value { font-size: 16px; word-break: break-word; }
+        .field { margin-top: 14px; }
+        .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+        .field input {
+            width: 100%;
+            max-width: 420px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+        .field input:focus { outline: 2px solid var(--blue); }
+        .msg { margin-top: 14px; font-size: 14px; min-height: 20px; }
+        .msg.ok { color: var(--success); }
+        .msg.bad { color: var(--danger); }
+        @media (max-width: 850px) { .info-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body data-page="profile" data-title="Profile">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">Your account details and password.</p>
+
+            <section class="card" style="margin-bottom: 18px;">
+                <h2>Account</h2>
+                <div class="info-grid">
+                    <div>
+                        <div class="info-label">Full name</div>
+                        <div class="info-value" id="pName">...</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Email</div>
+                        <div class="info-value" id="pEmail">...</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Member since</div>
+                        <div class="info-value" id="pSince">...</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Saved scans</div>
+                        <div class="info-value" id="pScans">...</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Change password</h2>
+                <div class="field">
+                    <label for="currentPassword">Current password</label>
+                    <input type="password" id="currentPassword" autocomplete="current-password" maxlength="128">
+                </div>
+                <div class="field">
+                    <label for="newPassword">New password (at least 8 characters)</label>
+                    <input type="password" id="newPassword" autocomplete="new-password" maxlength="128">
+                </div>
+                <div class="field">
+                    <label for="confirmPassword">Confirm new password</label>
+                    <input type="password" id="confirmPassword" autocomplete="new-password" maxlength="128">
+                </div>
+                <div class="msg" id="msg"></div>
+                <button class="btn" id="saveBtn">Change password</button>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+function showMessage(text, ok) {
+    const box = document.getElementById("msg");
+    box.textContent = text;
+    box.className = "msg " + (ok ? "ok" : "bad");
+}
+
+async function loadProfile() {
+    try {
+        const response = await fetch("/api/profile");
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+        const profile = await response.json();
+        document.getElementById("pName").textContent = profile.full_name;
+        document.getElementById("pEmail").textContent = profile.email;
+        document.getElementById("pScans").textContent = profile.scan_count;
+
+        const date = new Date(profile.created_at.replace(" ", "T") + "Z");
+        document.getElementById("pSince").textContent =
+            isNaN(date) ? profile.created_at : date.toLocaleDateString();
+    } catch (error) {
+        document.getElementById("pName").textContent = "Could not load profile.";
+    }
+}
+
+document.getElementById("saveBtn").addEventListener("click", async function () {
+    const current = document.getElementById("currentPassword").value;
+    const next = document.getElementById("newPassword").value;
+    const confirm = document.getElementById("confirmPassword").value;
+
+    if (!current || !next || !confirm) {
+        showMessage("Please fill in all three fields.", false);
+        return;
+    }
+    if (next !== confirm) {
+        showMessage("The new passwords do not match.", false);
+        return;
+    }
+
+    const button = document.getElementById("saveBtn");
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/api/change-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ current_password: current, new_password: next })
+        });
+
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+
+        const result = await response.json().catch(function () { return {}; });
+        showMessage(result.message || "Something went wrong.", response.ok);
+
+        if (response.ok) {
+            document.getElementById("currentPassword").value = "";
+            document.getElementById("newPassword").value = "";
+            document.getElementById("confirmPassword").value = "";
+        }
+    } catch (error) {
+        showMessage("Unable to connect to the server.", false);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+loadProfile();
+</script>
+</body>
+</html>

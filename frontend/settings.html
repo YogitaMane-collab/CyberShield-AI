@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .section { margin-bottom: 18px; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #d14a4a; }
+        .msg { margin-top: 12px; font-size: 14px; min-height: 20px; }
+        .msg.ok { color: var(--success); }
+        .msg.bad { color: var(--danger); }
+        .list { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.9; font-size: 14px; }
+        .current { font-size: 13px; color: var(--muted); margin-top: 10px; }
+    </style>
+</head>
+
+<body data-page="settings" data-title="Settings">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">Appearance, your data, and how PhishGuard AI handles it.</p>
+
+            <section class="card section">
+                <h2>Appearance</h2>
+                <p>Choose how the app looks. Your choice is remembered in this browser.</p>
+                <div class="row">
+                    <button class="btn btn-ghost" id="darkBtn">Dark theme</button>
+                    <button class="btn btn-ghost" id="lightBtn">Light theme</button>
+                </div>
+                <div class="current" id="currentTheme"></div>
+            </section>
+
+            <section class="card section">
+                <h2>Your data</h2>
+                <p>Download a CSV file of your saved scans, or delete them all.</p>
+                <div class="row">
+                    <a class="btn btn-ghost" href="/api/report.csv">Download report (CSV)</a>
+                    <button class="btn btn-danger" id="clearBtn">Delete all my scan history</button>
+                </div>
+                <div class="msg" id="msg"></div>
+            </section>
+
+            <section class="card section">
+                <h2>Privacy and how it works</h2>
+                <ul class="list">
+                    <li>URLs and emails are analysed as text only. Links and attachments are never opened.</li>
+                    <li>For emails, only a short preview (the first 200 characters) is saved in your history, not the whole message.</li>
+                    <li>Your history is private to your account. Other users cannot see it.</li>
+                    <li>Passwords are stored as hashes, never as plain text.</li>
+                    <li>Risk scores are estimates from machine learning models and can be wrong.</li>
+                </ul>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+function showTheme() {
+    document.getElementById("currentTheme").textContent =
+        "Current theme: " + document.documentElement.dataset.theme;
+}
+
+function chooseTheme(theme) {
+    applyTheme(theme);
+    updateThemeButton();
+    showTheme();
+}
+
+function showMessage(text, ok) {
+    const box = document.getElementById("msg");
+    box.textContent = text;
+    box.className = "msg " + (ok ? "ok" : "bad");
+}
+
+document.getElementById("darkBtn").addEventListener("click", function () { chooseTheme("dark"); });
+document.getElementById("lightBtn").addEventListener("click", function () { chooseTheme("light"); });
+
+document.getElementById("clearBtn").addEventListener("click", async function () {
+    if (!window.confirm("Delete ALL your saved scans? This cannot be undone.")) return;
+
+    try {
+        const response = await fetch("/api/clear-history", { method: "POST" });
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+        const result = await response.json().catch(function () { return {}; });
+        showMessage(result.message || "Something went wrong.", response.ok);
+    } catch (error) {
+        showMessage("Unable to connect to the server.", false);
+    }
+});
+
+showTheme();
+</script>
+</body>
+</html>

@@ -204,3 +204,68 @@ def get_analytics(user_id):
 
     finally:
         connection.close()
+
+
+def get_profile(user_id):
+    """Basic account details and the number of saved scans."""
+    connection = get_connection()
+
+    try:
+        user = connection.execute(
+            "SELECT full_name, email, created_at FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+        if not user:
+            return None
+
+        count = connection.execute(
+            "SELECT COUNT(*) AS n FROM scans WHERE user_id = ?",
+            (user_id,)
+        ).fetchone()
+
+        profile = dict(user)
+        profile["scan_count"] = count["n"]
+        return profile
+
+    finally:
+        connection.close()
+
+
+def change_password(user_id, current_password, new_password):
+    """Change the password only if the current password is correct."""
+    connection = get_connection()
+
+    try:
+        row = connection.execute(
+            "SELECT password_hash FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+
+        if not row or not check_password_hash(row["password_hash"], current_password):
+            return False
+
+        connection.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (generate_password_hash(new_password), user_id)
+        )
+        connection.commit()
+        return True
+
+    finally:
+        connection.close()
+
+
+def delete_all_scans(user_id):
+    """Delete every scan that belongs to this user. Returns how many were removed."""
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            "DELETE FROM scans WHERE user_id = ?",
+            (user_id,)
+        )
+        connection.commit()
+        return cursor.rowcount
+
+    finally:
+        connection.close()
