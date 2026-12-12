@@ -46,6 +46,9 @@
         .fill-High { background: var(--danger); }
         .signs { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.8; font-size: 14px; }
         .small-note { font-size: 12px; margin-top: 16px; }
+        .checklist { list-style: none; margin: 10px 0 18px; line-height: 2.1; font-size: 15px; }
+        .checklist .yes { color: var(--success); font-weight: 700; }
+        .checklist .warn { color: var(--danger); font-weight: 700; }
     </style>
 </head>
 
@@ -86,7 +89,8 @@
             </section>
 
             <section class="card" id="resultCard">
-                <h2>Result</h2>
+                <h2>QR code scan results</h2>
+                <ul class="checklist" id="checklist"></ul>
                 <div class="score-row">
                     <div class="score-number" id="scoreNumber">0</div>
                     <div class="level-badge" id="levelBadge">Low</div>
@@ -282,7 +286,39 @@ async function scanLink(link) {
     }
 }
 
+function fillChecklist(result) {
+    const list = document.getElementById("checklist");
+    list.textContent = "";
+
+    const level = ["Low", "Medium", "High"].includes(result.risk_level) ? result.risk_level : "Low";
+    const noSigns = result.warning_signs.length === 1 &&
+                    result.warning_signs[0].indexOf("No obvious") === 0;
+    const assessment = {
+        High: "Potential phishing",
+        Medium: "Suspicious, treat with care",
+        Low: "Low risk (not a guarantee)"
+    };
+
+    const rows = [
+        ["QR code detected", "Yes", "yes"],
+        ["URL extracted", "Yes", "yes"],
+        ["Suspicious indicators", noSigns ? "None found" : "Detected", noSigns ? "yes" : "warn"],
+        ["Risk assessment", assessment[level], level === "Low" ? "yes" : "warn"]
+    ];
+
+    rows.forEach(function (row) {
+        const item = document.createElement("li");
+        item.appendChild(document.createTextNode(row[0] + ": "));
+        const value = document.createElement("span");
+        value.className = row[2];
+        value.textContent = row[1];
+        item.appendChild(value);
+        list.appendChild(item);
+    });
+}
+
 function showResult(result) {
+    fillChecklist(result);
     const level = ["Low", "Medium", "High"].includes(result.risk_level) ? result.risk_level : "Low";
 
     document.getElementById("scoreNumber").textContent = result.risk_score;
