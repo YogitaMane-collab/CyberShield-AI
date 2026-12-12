@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import re
@@ -7,6 +9,7 @@ from pathlib import Path
 
 from database import (
     delete_scan,
+    get_analytics,
     get_scans,
     get_stats,
     initialize_database,
@@ -15,7 +18,15 @@ from database import (
     verify_user,
 )
 from email_scanner import scan_email
-from flask import Flask, jsonify, redirect, request, send_from_directory, session
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    request,
+    send_from_directory,
+    session,
+)
 from scanner import scan_url
 
 app = Flask(__name__)
@@ -266,6 +277,43 @@ def scan_email_api():
         result["risk_score"], result["risk_level"], json.dumps(result)
     )
     return jsonify(result)
+
+
+# Numbers for the analytics charts
+@app.route("/api/analytics")
+def analytics_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    return jsonify(get_analytics(session["user_id"]))
+
+
+def csv_safe(value):
+    """Stop spreadsheet programs from running text as a formula."""
+    text = str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+# Download the user's scans as a CSV report
+@app.route("/api/report.csv")
+def report_csv():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["ID", "Type", "Scanned content", "Risk score", "Risk level", "Date (UTC)"])
+    for scan in get_scans(session["user_id"], limit=1000):
+        writer.writerow([
+            scan["id"], scan["scan_type"], csv_safe(scan["content"]),
+            scan["risk_score"], scan["risk_level"], scan["created_at"],
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=phishguard_report.csv"},
+    )
 
 
 if __name__ == "__main__":
