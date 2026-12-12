@@ -1,6 +1,11 @@
 """
 Scans one email (text only) with the trained email model.
 It never opens links or attachments.
+
+Scoring: the machine learning model gives the base score. A few simple,
+readable rules then check the model. The rules can lower a High score to
+Medium when there is no supporting evidence, and raise a Low score to Medium
+when there is a lot of evidence. Any change is shown to the user.
 """
 
 import json
@@ -22,13 +27,21 @@ MAX_LINKS_CHECKED = 5
 URL_PATTERN = re.compile(r"https?://[^\s<>\"')\]]+", re.IGNORECASE)
 
 URGENT_PHRASES = [
-    "urgent", "immediately", "act now", "within 24 hours", "final notice",
-    "account suspended", "account will be closed", "verify your account",
+    "urgent", "immediately", "act now", "within 24 hours", "within 48 hours",
+    "final notice", "account suspended", "account will be closed",
+    "account has been locked", "account has been limited", "verify your account",
     "confirm your identity", "unusual activity", "limited time", "expires today",
+    "failure to act",
 ]
-CREDENTIAL_PHRASES = [
-    "password", "login", "log in", "sign in", "username", "credit card",
-    "card number", "bank account", "social security", "otp", "pin",
+SENSITIVE_PHRASES = [
+    "password", "username", "credit card", "debit card", "card number", "cvv",
+    "bank account", "account number", "social security", "otp", "pin",
+    "passcode", "copy of your id",
+]
+SCAM_PHRASES = [
+    "you have won", "you won", "lottery", "claim your prize", "lucky winner",
+    "processing fee", "wire transfer", "inheritance", "beneficiary",
+    "gift card", "western union", "million dollars",
 ]
 
 _bundle = None
@@ -41,6 +54,12 @@ def load_model():
             raise FileNotFoundError("Email model not found. Run train_email_model.py first.")
         _bundle = joblib.load(MODEL_FILE)
     return _bundle["model"]
+
+
+def find_phrases(text, phrases):
+    """Whole-word phrase search (so 'pin' does not match 'shipping')."""
+    lowered = text.lower()
+    return [p for p in phrases if re.search(r"\b" + re.escape(p) + r"\b", lowered)]
 
 
 def top_phishing_words(model, text, count=8):
@@ -76,26 +95,18 @@ def check_links(text):
     return len(found), checked
 
 
-def find_warning_signs(text, link_count, checked_links):
-    lowered = text.lower()
-    signs = []
-
-    urgent = [phrase for phrase in URGENT_PHRASES if phrase in lowered]
-    if urgent:
-        signs.append("Uses urgent or threatening language: " + ", ".join(urgent[:4]) + ".")
-
-    asks = [phrase for phrase in CREDENTIAL_PHRASES if phrase in lowered]
-    if asks:
-        signs.append("Mentions sensitive details: " + ", ".join(asks[:4]) + ".")
-
-    if link_count:
-        signs.append("Contains " + str(link_count) + " link(s). Do not click links you do not trust.")
-
-    risky = [item for item in checked_links if item["risk_level"] == "High"]
-    if risky:
-        signs.append(str(len(risky)) + " link(s) in this email look high risk.")
-
-    return signs
+def adjust_score(model_score, evidence):
+    """Let simple rules check the model. Returns (score, explanation or None)."""
+    if model_score >= 65 and evidence == 0:
+        return 55, ("The model rated this email high, but the simple checks found no urgent "
+                    "wording, no requests for sensitive details, no scam phrases and no "
+                    "dangerous links. The score was lowered to Medium because the result "
+                    "is uncertain.")
+    if model_score < 35 and evidence >= 2:
+        return 40, ("The model rated this email low, but the simple checks found several "
+                    "phishing signs. The score was raised to Medium. Treat this email "
+                    "with care.")
+    return model_score, None
 
 
 def scan_email(raw_text):
@@ -107,11 +118,30 @@ def scan_email(raw_text):
         raise ValueError("The email is too long (maximum 20000 characters).")
 
     model = load_model()
-    probability = float(model.predict_proba([text])[0][1])
-    score = round(probability * 100)
+    model_score = round(float(model.predict_proba([text])[0][1]) * 100)
 
     link_count, checked_links = check_links(text)
-    signs = find_warning_signs(text, link_count, checked_links)
+    urgent = find_phrases(text, URGENT_PHRASES)
+    sensitive = find_phrases(text, SENSITIVE_PHRASES)
+    scam = find_phrases(text, SCAM_PHRASES)
+    risky_links = [item for item in checked_links if item["risk_level"] == "High"]
+
+    evidence = sum(1 for group in (urgent, sensitive, scam, risky_links) if group)
+    score, adjustment = adjust_score(model_score, evidence)
+
+    signs = []
+    if adjustment:
+        signs.append(adjustment)
+    if urgent:
+        signs.append("Uses urgent or threatening language: " + ", ".join(urgent[:4]) + ".")
+    if sensitive:
+        signs.append("Mentions sensitive details: " + ", ".join(sensitive[:4]) + ".")
+    if scam:
+        signs.append("Uses wording common in scams: " + ", ".join(scam[:4]) + ".")
+    if link_count:
+        signs.append("Contains " + str(link_count) + " link(s). Do not click links you do not trust.")
+    if risky_links:
+        signs.append(str(len(risky_links)) + " link(s) in this email look high risk.")
     if not signs:
         signs = ["No obvious warning signs were found by the simple rules."]
 
@@ -122,6 +152,7 @@ def scan_email(raw_text):
     return {
         "preview": " ".join(text.split())[:200],
         "risk_score": score,
+        "model_score": model_score,
         "risk_level": risk_level(score),
         "model_words": top_phishing_words(model, text),
         "warning_signs": signs,
