@@ -11,6 +11,7 @@ from database import (
     change_password,
     delete_all_scans,
     delete_scan,
+    get_alerts,
     get_analytics,
     get_profile,
     get_scans,
@@ -367,6 +368,15 @@ def clear_history_api():
 
     deleted = delete_all_scans(session["user_id"])
     return jsonify({"message": "Deleted " + str(deleted) + " scans.", "deleted": deleted})
+
+
+# Alerts for the Threat Alerts page
+@app.route("/api/alerts")
+def alerts_api():
+    if "user_id" not in session:
+        return jsonify({"message": "Please log in."}), 401
+
+    return jsonify(get_alerts(session["user_id"]))
 
 
 if __name__ == "__main__":

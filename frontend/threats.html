@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Alerts | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .alert-card {
+            border-left: 5px solid var(--border);
+            margin-bottom: 14px;
+        }
+        .alert-card.sev-High { border-left-color: var(--danger); }
+        .alert-card.sev-Medium { border-left-color: #f5b942; }
+        .alert-card.sev-Info { border-left-color: var(--blue); }
+
+        .alert-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+        .alert-head h2 { margin: 0; font-size: 17px; }
+        .sev-tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            border: 1px solid currentColor;
+        }
+        .sev-tag.sev-High { color: var(--danger); }
+        .sev-tag.sev-Medium { color: #f5b942; }
+        .sev-tag.sev-Info { color: var(--accent); }
+
+        .week { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 18px; }
+        .recent-item {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+        .recent-item:last-child { border-bottom: 0; }
+        .recent-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .recent-score { color: var(--danger); font-weight: 700; }
+        .recent-type { color: var(--muted); font-size: 12px; min-width: 44px; }
+        .recent-date { color: var(--muted); font-size: 12px; }
+        .note { font-size: 12px; margin-top: 16px; }
+        @media (max-width: 850px) { .week { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+
+<body data-page="threats" data-title="Threat Alerts">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">
+                Alerts built from your own scan history using simple rules. This is
+                not a live feed of worldwide threats.
+            </p>
+
+            <section class="week">
+                <div class="card">
+                    <p>Scans in the last 7 days</p>
+                    <div class="stat-number" id="wTotal">0</div>
+                </div>
+                <div class="card">
+                    <p>High risk in the last 7 days</p>
+                    <div class="stat-number" id="wHigh">0</div>
+                </div>
+            </section>
+
+            <div id="alertList"></div>
+
+            <section class="card" style="margin-top: 18px;">
+                <h2>Latest high-risk scans</h2>
+                <div id="recentList"></div>
+                <p class="note" id="recentEmpty" style="display:none;">No high-risk scans so far.</p>
+            </section>
+
+            <p class="note">
+                Rules used: three or more high-risk scans in 24 hours, a high-risk scan
+                in 24 hours, emails with high-risk links this week, a rising average
+                score compared with last week, and no scans for 7 days.
+            </p>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+function formatDate(text) {
+    const date = new Date(text.replace(" ", "T") + "Z");
+    return isNaN(date) ? text : date.toLocaleString();
+}
+
+function addDiv(parent, className, text) {
+    const element = document.createElement("div");
+    if (className) element.className = className;
+    element.textContent = text;
+    parent.appendChild(element);
+    return element;
+}
+
+function drawAlerts(alerts) {
+    const list = document.getElementById("alertList");
+    list.textContent = "";
+
+    alerts.forEach(function (alert) {
+        const severity = ["High", "Medium", "Info"].includes(alert.severity) ? alert.severity : "Info";
+
+        const card = document.createElement("section");
+        card.className = "card alert-card sev-" + severity;
+
+        const head = document.createElement("div");
+        head.className = "alert-head";
+
+        const title = document.createElement("h2");
+        title.textContent = alert.title;
+        head.appendChild(title);
+
+        const tag = document.createElement("span");
+        tag.className = "sev-tag sev-" + severity;
+        tag.textContent = severity.toUpperCase();
+        head.appendChild(tag);
+
+        card.appendChild(head);
+
+        const message = document.createElement("p");
+        message.textContent = alert.message;
+        card.appendChild(message);
+
+        list.appendChild(card);
+    });
+}
+
+function drawRecent(items) {
+    const list = document.getElementById("recentList");
+    list.textContent = "";
+    document.getElementById("recentEmpty").style.display = items.length ? "none" : "block";
+
+    items.forEach(function (scan) {
+        const row = document.createElement("div");
+        row.className = "recent-item";
+
+        addDiv(row, "recent-type", scan.scan_type.toUpperCase());
+
+        const text = addDiv(row, "recent-text", scan.content);
+        text.title = scan.content;
+
+        addDiv(row, "recent-score", String(scan.risk_score));
+        addDiv(row, "recent-date", formatDate(scan.created_at));
+
+        list.appendChild(row);
+    });
+}
+
+async function loadAlerts() {
+    try {
+        const response = await fetch("/api/alerts");
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+        const data = await response.json();
+
+        document.getElementById("wTotal").textContent = data.week.total;
+        document.getElementById("wHigh").textContent = data.week.high;
+
+        drawAlerts(data.alerts);
+        drawRecent(data.recent_high);
+    } catch (error) {
+        document.getElementById("alertList").textContent = "Could not load alerts.";
+    }
+}
+
+loadAlerts();
+</script>
+</body>
+</html>

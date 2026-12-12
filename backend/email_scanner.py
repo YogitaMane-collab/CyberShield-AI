@@ -15,6 +15,7 @@ MODEL_FILE = ROOT / "models" / "email_model.joblib"
 METRICS_FILE = ROOT / "models" / "email_metrics.json"
 
 MIN_CHARS = 20
+MIN_WORDS = 10
 MAX_CHARS = 20000
 MAX_LINKS_CHECKED = 5
 
@@ -100,8 +101,8 @@ def find_warning_signs(text, link_count, checked_links):
 def scan_email(raw_text):
     text = (raw_text or "").strip()
 
-    if len(text) < MIN_CHARS:
-        raise ValueError("Please paste the email text (at least 20 characters).")
+    if len(text) < MIN_CHARS or len(text.split()) < MIN_WORDS:
+        raise ValueError("That is too short to analyse. Paste the full email, subject and message (at least 10 words), not only an address. To check a link, use the URL Scanner.")
     if len(text) > MAX_CHARS:
         raise ValueError("The email is too long (maximum 20000 characters).")
 

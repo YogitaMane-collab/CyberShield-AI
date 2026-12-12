@@ -269,3 +269,119 @@ def delete_all_scans(user_id):
 
     finally:
         connection.close()
+
+
+def get_alerts(user_id):
+    """Rule-based alerts built only from this user's own scan history."""
+    import json
+
+    connection = get_connection()
+
+    try:
+        def number(sql, params):
+            return connection.execute(sql, params).fetchone()["n"]
+
+        total_all = number("SELECT COUNT(*) AS n FROM scans WHERE user_id = ?", (user_id,))
+        total_week = number(
+            "SELECT COUNT(*) AS n FROM scans WHERE user_id = ? "
+            "AND created_at >= datetime('now', '-7 days')", (user_id,))
+        high_week = number(
+            "SELECT COUNT(*) AS n FROM scans WHERE user_id = ? AND risk_level = 'High' "
+            "AND created_at >= datetime('now', '-7 days')", (user_id,))
+        high_day = number(
+            "SELECT COUNT(*) AS n FROM scans WHERE user_id = ? AND risk_level = 'High' "
+            "AND created_at >= datetime('now', '-1 day')", (user_id,))
+
+        this_week = connection.execute(
+            "SELECT AVG(risk_score) AS avg_score, COUNT(*) AS n FROM scans "
+            "WHERE user_id = ? AND created_at >= datetime('now', '-7 days')",
+            (user_id,)).fetchone()
+        last_week = connection.execute(
+            "SELECT AVG(risk_score) AS avg_score, COUNT(*) AS n FROM scans "
+            "WHERE user_id = ? AND created_at < datetime('now', '-7 days') "
+            "AND created_at >= datetime('now', '-14 days')",
+            (user_id,)).fetchone()
+
+        # Emails this week that contained a link the URL model rated High
+        risky_link_emails = 0
+        for row in connection.execute(
+            "SELECT details FROM scans WHERE user_id = ? AND scan_type = 'email' "
+            "AND created_at >= datetime('now', '-7 days')", (user_id,)
+        ):
+            try:
+                links = json.loads(row["details"] or "{}").get("links", [])
+            except ValueError:
+                continue
+            if any(link.get("risk_level") == "High" for link in links):
+                risky_link_emails += 1
+
+        alerts = []
+
+        if high_day >= 3:
+            alerts.append({
+                "severity": "High",
+                "title": "Several high-risk scans in the last 24 hours",
+                "message": str(high_day) + " of your scans in the last 24 hours were rated "
+                           "high risk. Be extra careful with messages and links right now.",
+            })
+        elif high_day >= 1:
+            alerts.append({
+                "severity": "Medium",
+                "title": "A high-risk scan in the last 24 hours",
+                "message": "You scanned something rated high risk today. "
+                           "Do not click it or reply to it.",
+            })
+
+        if risky_link_emails >= 1:
+            alerts.append({
+                "severity": "High" if risky_link_emails >= 2 else "Medium",
+                "title": "Emails containing dangerous links",
+                "message": str(risky_link_emails) + " email scan(s) this week contained "
+                           "a link that the URL model rated high risk.",
+            })
+
+        if (this_week["n"] >= 3 and last_week["n"] >= 3
+                and this_week["avg_score"] - last_week["avg_score"] >= 15):
+            alerts.append({
+                "severity": "Medium",
+                "title": "Your average risk score is rising",
+                "message": "Your average score this week is " + str(round(this_week["avg_score"]))
+                           + ", compared with " + str(round(last_week["avg_score"]))
+                           + " the week before. More of what you scan looks risky.",
+            })
+
+        if total_all == 0:
+            alerts.append({
+                "severity": "Info",
+                "title": "No scans yet",
+                "message": "Scan a URL or an email and alerts will appear here when "
+                           "something looks risky.",
+            })
+        elif total_week == 0:
+            alerts.append({
+                "severity": "Info",
+                "title": "No scans this week",
+                "message": "You have not scanned anything in the last 7 days. "
+                           "Scan suspicious messages as they arrive.",
+            })
+
+        if not alerts:
+            alerts.append({
+                "severity": "Info",
+                "title": "No active alerts",
+                "message": "Nothing unusual was found in your recent scans.",
+            })
+
+        recent_high = [dict(row) for row in connection.execute(
+            "SELECT id, scan_type, content, risk_score, created_at FROM scans "
+            "WHERE user_id = ? AND risk_level = 'High' ORDER BY id DESC LIMIT 5",
+            (user_id,))]
+
+        return {
+            "alerts": alerts,
+            "recent_high": recent_high,
+            "week": {"total": total_week, "high": high_week},
+        }
+
+    finally:
+        connection.close()
