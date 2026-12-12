@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Center | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .search-box {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+        .search-box:focus { outline: 2px solid var(--blue); }
+        .tip { margin-bottom: 16px; }
+        .tip ul { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.9; font-size: 14px; }
+        .tip strong { color: var(--text); }
+        #noMatch { display: none; color: var(--muted); }
+    </style>
+</head>
+
+<body data-page="knowledge" data-title="Knowledge Center">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">
+                Short guides to help you recognise phishing and stay safe online.
+                Type a word below to filter the guides.
+            </p>
+
+            <input type="text" id="search" class="search-box"
+                   placeholder="Search the guides, for example: password, link, attachment"
+                   autocomplete="off">
+
+            <p id="noMatch">No guides match your search.</p>
+
+            <section class="card tip">
+                <h2>What is phishing?</h2>
+                <p>
+                    Phishing is a trick where an attacker pretends to be a trusted
+                    person or company, such as a bank, a delivery service or your
+                    employer. The goal is to make you click a harmful link, open a
+                    file, or give away passwords, card numbers or one-time codes.
+                    It can arrive by email, text message, phone call or social media.
+                </p>
+            </section>
+
+            <section class="card tip">
+                <h2>Warning signs in an email</h2>
+                <ul>
+                    <li><strong>Pressure and threats:</strong> "Act now", "your account will be closed", "final notice".</li>
+                    <li><strong>Requests for secrets:</strong> real companies do not ask for your password, PIN or OTP by email.</li>
+                    <li><strong>Sender mismatch:</strong> the display name looks right, but the real address is strange or slightly misspelled.</li>
+                    <li><strong>Generic greeting:</strong> "Dear customer" instead of your name.</li>
+                    <li><strong>Unexpected attachment:</strong> especially zip files, Office files asking to enable macros, or invoices you did not expect.</li>
+                    <li><strong>Hidden link:</strong> the text says one website, but the link goes somewhere else. Hover over a link to see where it really goes.</li>
+                    <li>Spelling mistakes can be a clue, but good phishing emails often have none.</li>
+                </ul>
+            </section>
+
+            <section class="card tip">
+                <h2>Warning signs in a link (URL)</h2>
+                <ul>
+                    <li><strong>Numbers instead of a name:</strong> an address like http://192.168.10.5/login is not a normal website name.</li>
+                    <li><strong>An @ symbol</strong> in the address can hide the real destination.</li>
+                    <li><strong>Many subdomains or hyphens:</strong> for example paypal-account-verify.example-secure.xyz.</li>
+                    <li><strong>Look-alike names:</strong> small spelling changes such as rn instead of m.</li>
+                    <li><strong>Link shorteners</strong> such as bit.ly hide the real destination.</li>
+                    <li><strong>Unusual endings</strong> such as .xyz or .top are used by attackers more often. They are not bad by themselves.</li>
+                    <li><strong>No HTTPS</strong> means the connection is not encrypted. But HTTPS alone does not prove a site is safe, because attackers use it too.</li>
+                    <li>Very long addresses with many words like login, verify or secure deserve extra care.</li>
+                </ul>
+            </section>
+
+            <section class="card tip">
+                <h2>What to do if you clicked a suspicious link</h2>
+                <ul>
+                    <li>Close the page. Do not type any information into it.</li>
+                    <li>If you already entered a password, change it right away on the real website, and change it anywhere else you used the same password.</li>
+                    <li>Turn on two-step verification for the affected account.</li>
+                    <li>If you shared bank or card details, contact your bank immediately using the number on your card or the official website.</li>
+                    <li>If it happened on a work or college device, tell your IT team.</li>
+                    <li>Report the message to your email provider and to your country's official cybercrime reporting service.</li>
+                    <li>Run a security scan on the device if you opened an attachment.</li>
+                </ul>
+            </section>
+
+            <section class="card tip">
+                <h2>Safe habits</h2>
+                <ul>
+                    <li>Do not click links in unexpected messages. Open the website yourself by typing its address.</li>
+                    <li>Use a different password for every account, and keep them in a password manager.</li>
+                    <li>Turn on two-step verification wherever it is offered.</li>
+                    <li>Keep your phone, computer, browser and apps updated.</li>
+                    <li>If a message claims to be urgent, check it through another channel, for example by calling the company using the number on its official website.</li>
+                    <li>Never share one-time passwords (OTP) with anyone, even someone who says they work for your bank.</li>
+                </ul>
+            </section>
+
+            <section class="card tip">
+                <h2>How PhishGuard AI works, and its limits</h2>
+                <ul>
+                    <li><strong>URL scanner:</strong> a Random Forest model looks at numbers taken from the text of the link, such as its length, dots, digits and suspicious words. It never opens the link.</li>
+                    <li><strong>Email scanner:</strong> a model that uses TF-IDF and Logistic Regression looks at which words appear in the email. It never opens links or attachments.</li>
+                    <li><strong>Risk score:</strong> a number from 0 to 100. Below 35 is Low, 35 to 64 is Medium, and 65 or more is High.</li>
+                    <li><strong>It is an estimate, not proof.</strong> A low score does not guarantee a message is safe, and a high score does not prove it is a scam.</li>
+                    <li>The models learned from public datasets, so new tricks may be missed, and some safe messages may be flagged by mistake.</li>
+                    <li>When in doubt, do not click. Check with the sender through another channel.</li>
+                </ul>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const search = document.getElementById("search");
+
+search.addEventListener("input", function () {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+
+    document.querySelectorAll(".tip").forEach(function (card) {
+        const match = !query || card.textContent.toLowerCase().includes(query);
+        card.style.display = match ? "" : "none";
+        if (match) shown++;
+    });
+
+    document.getElementById("noMatch").style.display = shown ? "none" : "block";
+});
+</script>
+</body>
+</html>

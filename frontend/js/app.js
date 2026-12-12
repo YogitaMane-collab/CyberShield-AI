@@ -9,7 +9,7 @@ const PAGES = [
     { id: "history",       label: "Scan History",       href: "/history.html",       icon: "🕘", ready: true  },
     { id: "analytics",     label: "Security Analytics", href: "/analytics.html",     icon: "📊", ready: true  },
     { id: "threats",       label: "Threat Alerts",      href: "/threats.html",       icon: "⚠️", ready: false },
-    { id: "knowledge",     label: "Knowledge Center",   href: "/knowledge.html",     icon: "📚", ready: false },
+    { id: "knowledge",     label: "Knowledge Center",   href: "/knowledge.html",     icon: "📚", ready: true  },
     { id: "profile",       label: "Profile",            href: "/profile.html",       icon: "👤", ready: false },
     { id: "settings",      label: "Settings",           href: "/settings.html",      icon: "⚙️", ready: false }
 ];
