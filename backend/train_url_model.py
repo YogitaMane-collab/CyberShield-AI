@@ -141,8 +141,9 @@ def main():
 
     print("Training the Random Forest model...")
     model = RandomForestClassifier(
-        n_estimators=200,
-        max_depth=25,
+        n_estimators=100,
+        max_depth=20,
+        min_samples_leaf=3,
         class_weight="balanced",
         n_jobs=-1,
         random_state=42,
@@ -187,6 +188,7 @@ def main():
     joblib.dump(
         {"model": model, "feature_names": FEATURE_NAMES},
         MODELS_FOLDER / "url_model.joblib",
+        compress=3,
     )
     (MODELS_FOLDER / "url_metrics.json").write_text(json.dumps(metrics, indent=2))
     print("\nSaved: models\\url_model.joblib and models\\url_metrics.json")
