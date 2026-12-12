@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Scanner | PhishGuard AI</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("theme") || "dark";
+        } catch (e) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/app.css">
+
+    <style>
+        .button-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        #video { display: none; width: 100%; max-width: 420px; border-radius: 10px; margin-top: 14px; background: #000; }
+        .decoded {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px dashed var(--border);
+            background: var(--bg);
+            font-family: Consolas, monospace;
+            font-size: 13px;
+            word-break: break-all;
+        }
+        .error-text { color: var(--danger); margin-top: 12px; font-size: 14px; }
+        .status { color: var(--muted); margin-top: 12px; font-size: 14px; }
+
+        #resultCard { margin-top: 18px; display: none; }
+        .score-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        .score-number { font-size: 46px; font-weight: 800; }
+        .level-badge { padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; border: 1px solid currentColor; }
+        .level-Low { color: var(--success); }
+        .level-Medium { color: #f5b942; }
+        .level-High { color: var(--danger); }
+        .meter { height: 10px; border-radius: 6px; background: var(--border); margin: 16px 0; overflow: hidden; }
+        .meter-fill { height: 100%; width: 0; border-radius: 6px; transition: width .5s; }
+        .fill-Low { background: var(--success); }
+        .fill-Medium { background: #f5b942; }
+        .fill-High { background: var(--danger); }
+        .signs { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+        .small-note { font-size: 12px; margin-top: 16px; }
+    </style>
+</head>
+
+<body data-page="qr-scanner" data-title="QR Code Scanner">
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar" id="topbar"></header>
+
+        <main class="page">
+            <p class="page-intro">
+                Upload a picture of a QR code, or use your camera. The code is
+                read in your browser and the link inside it is checked as text.
+                The link is never opened and is not shown as a clickable link.
+            </p>
+
+            <section class="card">
+                <h2>Scan a QR code</h2>
+                <div class="button-row">
+                    <button class="btn" id="uploadBtn">Upload QR image</button>
+                    <button class="btn btn-ghost" id="cameraBtn">Use camera</button>
+                    <input type="file" id="fileInput" accept="image/*" style="display:none;">
+                </div>
+
+                <video id="video" playsinline muted></video>
+                <canvas id="canvas" style="display:none;"></canvas>
+
+                <div class="status" id="status"></div>
+                <div class="error-text" id="errorText"></div>
+
+                <div id="decodedBox" style="display:none;">
+                    <p style="margin-top:14px;">The QR code contains:</p>
+                    <div class="decoded" id="decodedText"></div>
+                </div>
+            </section>
+
+            <section class="card" id="resultCard">
+                <h2>Result</h2>
+                <div class="score-row">
+                    <div class="score-number" id="scoreNumber">0</div>
+                    <div class="level-badge" id="levelBadge">Low</div>
+                    <p>Phishing risk score (0 to 100)</p>
+                </div>
+                <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+                <h2 style="font-size:16px;">Why this score?</h2>
+                <ul class="signs" id="signsList"></ul>
+                <p class="small-note" id="modelNote"></p>
+                <p class="small-note" id="disclaimer"></p>
+            </section>
+
+            <p class="small-note">
+                Limits: only the text of the link is checked. This cannot tell
+                whether a fake QR sticker was placed over a real one.
+            </p>
+        </main>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/jsQR.js"></script>
+<script>
+const MAX_TEXT = 2000;
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const statusBox = document.getElementById("status");
+const errorText = document.getElementById("errorText");
+const fileInput = document.getElementById("fileInput");
+const cameraBtn = document.getElementById("cameraBtn");
+
+let stream = null;
+let scanning = false;
+
+function setStatus(text) { statusBox.textContent = text; }
+function setError(text) { errorText.textContent = text; }
+
+function resetResults() {
+    setError("");
+    document.getElementById("resultCard").style.display = "none";
+    document.getElementById("decodedBox").style.display = "none";
+}
+
+function decodeCanvas() {
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(image.data, image.width, image.height, { inversionAttempts: "attemptBoth" });
+}
+
+// ----- Upload an image -----
+document.getElementById("uploadBtn").addEventListener("click", function () {
+    stopCamera();
+    fileInput.click();
+});
+
+fileInput.addEventListener("change", function () {
+    const file = fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+
+    resetResults();
+    setStatus("Reading the image...");
+
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = function () {
+        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        const code = decodeCanvas();
+        if (!code) {
+            setStatus("");
+            setError("No QR code was found. Try a clearer, larger picture with the whole code visible.");
+            return;
+        }
+        handleDecoded(code.data);
+    };
+    image.onerror = function () {
+        URL.revokeObjectURL(url);
+        setStatus("");
+        setError("That file could not be read as an image.");
+    };
+    image.src = url;
+});
+
+// ----- Use the camera -----
+cameraBtn.addEventListener("click", function () {
+    if (stream) { stopCamera(); return; }
+    startCamera();
+});
+
+async function startCamera() {
+    resetResults();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setError("The camera is not available here. Use Upload QR image instead.");
+        return;
+    }
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    } catch (error) {
+        setError("The camera could not be opened. Allow camera access, or use Upload QR image.");
+        return;
+    }
+
+    video.srcObject = stream;
+    video.style.display = "block";
+    await video.play();
+    cameraBtn.textContent = "Stop camera";
+    setStatus("Point the camera at a QR code...");
+    scanning = true;
+    requestAnimationFrame(scanFrame);
+}
+
+function stopCamera() {
+    scanning = false;
+    if (stream) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        stream = null;
+    }
+    video.style.display = "none";
+    cameraBtn.textContent = "Use camera";
+}
+
+function scanFrame() {
+    if (!scanning) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const code = decodeCanvas();
+        if (code) {
+            stopCamera();
+            handleDecoded(code.data);
+            return;
+        }
+    }
+    requestAnimationFrame(scanFrame);
+}
+
+// ----- Use what the QR code contains -----
+function handleDecoded(text) {
+    setStatus("");
+    const content = String(text).slice(0, MAX_TEXT);
+
+    // Shown as plain text only, never as a clickable link
+    document.getElementById("decodedText").textContent = content;
+    document.getElementById("decodedBox").style.display = "block";
+
+    if (!/^https?:\/\//i.test(content)) {
+        setError("This QR code does not contain a web link (http or https), so it cannot be " +
+                 "checked for phishing here. Treat codes that ask for payments or app installs with care.");
+        return;
+    }
+
+    scanLink(content.trim());
+}
+
+async function scanLink(link) {
+    setStatus("Checking the link...");
+
+    try {
+        const response = await fetch("/api/scan-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: link })
+        });
+
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+
+        const result = await response.json().catch(function () { return {}; });
+        setStatus("");
+
+        if (!response.ok) {
+            setError(result.message || "Something went wrong.");
+            return;
+        }
+        showResult(result);
+
+    } catch (error) {
+        setStatus("");
+        setError("Unable to connect to the server.");
+    }
+}
+
+function showResult(result) {
+    const level = ["Low", "Medium", "High"].includes(result.risk_level) ? result.risk_level : "Low";
+
+    document.getElementById("scoreNumber").textContent = result.risk_score;
+
+    const badge = document.getElementById("levelBadge");
+    badge.textContent = level + " risk";
+    badge.className = "level-badge level-" + level;
+
+    const fill = document.getElementById("meterFill");
+    fill.className = "meter-fill fill-" + level;
+    fill.style.width = result.risk_score + "%";
+
+    const list = document.getElementById("signsList");
+    list.textContent = "";
+    result.warning_signs.forEach(function (sign) {
+        const item = document.createElement("li");
+        item.textContent = sign;
+        list.appendChild(item);
+    });
+
+    if (result.model_accuracy) {
+        document.getElementById("modelNote").textContent =
+            "The risk score comes from a machine learning model (Random Forest) that scored " +
+            Math.round(result.model_accuracy * 100) + "% accuracy on test data. " +
+            "The warning signs above are simple rules that help explain the result.";
+    }
+    document.getElementById("disclaimer").textContent = result.note;
+
+    document.getElementById("resultCard").style.display = "block";
+}
+
+window.addEventListener("beforeunload", stopCamera);
+</script>
+</body>
+</html>

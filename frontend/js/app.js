@@ -11,7 +11,8 @@ const PAGES = [
     { id: "threats",       label: "Threat Alerts",      href: "/threats.html",       icon: "⚠️", ready: true  },
     { id: "knowledge",     label: "Knowledge Center",   href: "/knowledge.html",     icon: "📚", ready: true  },
     { id: "profile",       label: "Profile",            href: "/profile.html",       icon: "👤", ready: true  },
-    { id: "settings",      label: "Settings",           href: "/settings.html",      icon: "⚙️", ready: true  }
+    { id: "settings",      label: "Settings",           href: "/settings.html",      icon: "⚙️", ready: true  },
+    { id: "qr-scanner",    label: "QR Scanner",         href: "/qr-scanner.html",   icon: "🔳",ready: true },
 ];
 
 function applyTheme(theme) {    
