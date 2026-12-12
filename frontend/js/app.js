@@ -7,14 +7,14 @@ const PAGES = [
     { id: "url-scanner",   label: "URL Scanner",        href: "/url-scanner.html",   icon: "🔗", ready: true  },
     { id: "email-scanner", label: "Email Scanner",      href: "/email-scanner.html", icon: "✉️", ready: true  },
     { id: "history",       label: "Scan History",       href: "/history.html",       icon: "🕘", ready: true  },
-    { id: "analytics",     label: "Security Analytics", href: "/analytics.html",     icon: "📊", ready: false },
+    { id: "analytics",     label: "Security Analytics", href: "/analytics.html",     icon: "📊", ready: true  },
     { id: "threats",       label: "Threat Alerts",      href: "/threats.html",       icon: "⚠️", ready: false },
     { id: "knowledge",     label: "Knowledge Center",   href: "/knowledge.html",     icon: "📚", ready: false },
     { id: "profile",       label: "Profile",            href: "/profile.html",       icon: "👤", ready: false },
     { id: "settings",      label: "Settings",           href: "/settings.html",      icon: "⚙️", ready: false }
 ];
 
-function applyTheme(theme) {
+function applyTheme(theme) {    
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("theme", theme); } catch (e) { /* ignore */ }
 }

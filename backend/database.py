@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import UTC
 from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -146,6 +147,60 @@ def get_stats(user_id):
             (user_id,)
         ).fetchone()
         return dict(row)
+
+    finally:
+        connection.close()
+
+
+def get_analytics(user_id):
+    """Numbers for the analytics charts (only this user's scans)."""
+    from datetime import datetime, timedelta
+
+    connection = get_connection()
+
+    try:
+        levels = {"Low": 0, "Medium": 0, "High": 0}
+        for row in connection.execute(
+            "SELECT risk_level, COUNT(*) AS n FROM scans "
+            "WHERE user_id = ? GROUP BY risk_level",
+            (user_id,)
+        ):
+            if row["risk_level"] in levels:
+                levels[row["risk_level"]] = row["n"]
+
+        types = {"url": 0, "email": 0}
+        averages = {"url": 0, "email": 0}
+        for row in connection.execute(
+            "SELECT scan_type, COUNT(*) AS n, AVG(risk_score) AS avg_score FROM scans "
+            "WHERE user_id = ? GROUP BY scan_type",
+            (user_id,)
+        ):
+            if row["scan_type"] in types:
+                types[row["scan_type"]] = row["n"]
+                averages[row["scan_type"]] = round(row["avg_score"], 1)
+
+        per_day = {}
+        for row in connection.execute(
+            "SELECT date(created_at) AS day, COUNT(*) AS n FROM scans "
+            "WHERE user_id = ? AND date(created_at) >= date('now', '-13 days') "
+            "GROUP BY day",
+            (user_id,)
+        ):
+            per_day[row["day"]] = row["n"]
+
+        today = datetime.now(UTC).date()
+        daily = []
+        for offset in range(13, -1, -1):
+            day = (today - timedelta(days=offset)).isoformat()
+            daily.append({"day": day, "count": per_day.get(day, 0)})
+
+        return {
+            "total": sum(levels.values()),
+            "levels": levels,
+            "types": types,
+            "averages": averages,
+            "daily": daily,
+        }
 
     finally:
         connection.close()
