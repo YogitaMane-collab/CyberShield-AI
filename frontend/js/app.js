@@ -1,4 +1,4 @@
-const APP_NAME = "PhishGuard";
+const APP_NAME = "CyberShield";
 const APP_NAME_ACCENT = "AI";
 
 // Set ready: true when we build that page

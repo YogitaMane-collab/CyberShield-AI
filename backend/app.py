@@ -316,7 +316,7 @@ def report_csv():
     return Response(
         output.getvalue(),
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=phishguard_report.csv"},
+        headers={"Content-Disposition": "attachment; filename=cybershield_report.csv"},
     )
 
 

@@ -1,4 +1,4 @@
-# PhishGuard AI
+# CyberShield AI
 
 AI-powered phishing email, URL and QR code detector. A B.Sc. IT final-year
 project, built for learning about defensive cybersecurity.
