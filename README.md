@@ -76,7 +76,7 @@ Duplicate rows were removed before splitting to avoid data leakage.
 
 | Model | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|
-| URL (Random Forest) | 91.0% | 78.3% | 83.3% | 80.7% |
+| URL (Random Forest) | 89.7% | 74.4% | 83.1% | 78.5% |
 | Email (TF-IDF + Logistic Regression) | 98.7% | 98.6% | 99.0% | 98.8% |
 
 The exact values are stored in models/url_metrics.json and
