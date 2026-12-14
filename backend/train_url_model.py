@@ -189,6 +189,7 @@ def main():
         {"model": model, "feature_names": FEATURE_NAMES},
         MODELS_FOLDER / "url_model.joblib",
         compress=3,
+        compress=3,
     )
     (MODELS_FOLDER / "url_metrics.json").write_text(json.dumps(metrics, indent=2))
     print("\nSaved: models\\url_model.joblib and models\\url_metrics.json")
